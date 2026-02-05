@@ -13,6 +13,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from set_audio import mute_system_audio, unmute_system_audio
+from choose_input import choose_input_device, pick_channels
 
 # config
 @dataclass
@@ -200,7 +201,12 @@ def list_input_devices():
 
 def main():
     _last_label = None
-    list_input_devices()
+    input_device, dev_info = choose_input_device()
+    channels = pick_channels(dev_info, preferred=2)
+
+    print(f"Selected device index: {input_device}")
+    print(f"Selected device name:  {dev_info['name']}")
+    print(f"Using channels:        {channels}")    
     if not os.path.exists(CKPT_PATH):
         print(f"Missing checkpoint: {CKPT_PATH}")
         sys.exit(1)
@@ -216,12 +222,12 @@ def main():
     ema = None
     last_pred_time = 0.0
 
-    input_device = 1
+    # input_device = 1
 
     with sd.InputStream(
         device=input_device,
         samplerate=CFG.sample_rate,
-        channels=2,
+        channels=channels,
         dtype="float32",
         callback=audio_callback,
         blocksize=int(CFG.block_seconds * CFG.sample_rate),
